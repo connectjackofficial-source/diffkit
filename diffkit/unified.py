@@ -145,3 +145,45 @@ def apply_patch(old_text: str, patch_text: str, strict: bool = False) -> str:
         prefix = lines[: hunk["old_start"] - 1] if hunk["old_start"] > 1 else []
         lines = prefix + out + lines[read:]
     return "".join(lines)
+
+
+def split_hunks(patch_text: str) -> list:
+    """Split a unified patch into independent single-hunk patches.
+
+    Each returned element is a full renderable patch (header + one
+    hunk), so a caller can apply hunks selectively — e.g. skip the
+    risky part of a diff, keep the safe part.
+    """
+    parsed = parse_unified(patch_text)
+    out = []
+    for hunk in parsed["hunks"]:
+        head = f"--- {parsed['old'] or 'a'}\n+++ {parsed['new'] or 'b'}\n"
+        lines = [f"@@ -{hunk['old_start']},{hunk['old_count']} "
+                 f"+{hunk['new_start']},{hunk['new_count']} @@"]
+        for op, ln in hunk["lines"]:
+            lines.append(f"{op}{ln}")
+        out.append(head + "\n".join(lines) + "\n")
+    return out
+
+
+def reverse_patch(patch_text: str) -> str:
+    """Reverse a unified patch (undo an applied change).
+
+    Swaps the old/new headers and inverts every hunk's +/- lines and
+    line counts, so ``apply_patch(reverse_patch(p), p)`` round-trips.
+    """
+    parsed = parse_unified(patch_text)
+    out = [f"--- {parsed['new'] or 'a'}", f"+++ {parsed['old'] or 'b'}"]
+    for hunk in parsed["hunks"]:
+        new_lines = []
+        for op, ln in hunk["lines"]:
+            if op == " ":
+                new_lines.append((" ", ln))
+            else:
+                new_lines.append(("-" if op == "+" else "+", ln))
+        # swap counts: old_count <-> new_count
+        out.append(f"@@ -{hunk['new_start']},{hunk['new_count']} "
+                   f"+{hunk['old_start']},{hunk['old_count']} @@")
+        for op, ln in new_lines:
+            out.append(f"{op}{ln}")
+    return "\n".join(out) + "\n"
