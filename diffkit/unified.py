@@ -187,3 +187,34 @@ def reverse_patch(patch_text: str) -> str:
         for op, ln in new_lines:
             out.append(f"{op}{ln}")
     return "\n".join(out) + "\n"
+
+
+def patch_stats(patch_text: str) -> dict:
+    """Count added/removed/context lines in a multi-file patch.
+
+    Returns {"files", "hunks", "added", "removed", "context"} — the
+    receipt you want before merging a big vendor patch: how many lines
+    of which kind, minus the noise of headers.
+
+    Parses every "--- " header, not just the first line, so a
+    concatenated multi-file diff reports all its files.
+    """
+    stats = {"files": 0, "hunks": 0, "added": 0, "removed": 0,
+             "context": 0}
+    in_patch = False
+    for ln in patch_text.splitlines():
+        if ln.startswith("--- "):
+            stats["files"] += 1
+            in_patch = True
+            continue
+        if ln.startswith("+++ ") or not in_patch:
+            continue
+        if ln.startswith("@@"):
+            stats["hunks"] += 1
+        elif ln.startswith("+"):
+            stats["added"] += 1
+        elif ln.startswith("-"):
+            stats["removed"] += 1
+        elif ln.startswith(" "):
+            stats["context"] += 1
+    return stats
