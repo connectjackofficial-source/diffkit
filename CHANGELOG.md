@@ -2,6 +2,21 @@
 
 All notable changes to diffkit.
 
+## 0.5.0 - 2026-11-28
+
+- `best_match()` — rank candidate strings by n-gram similarity (near
+  duplicate lookup)
+- `similarity_matrix()` — symmetric pairwise matrix with 1.0 diagonal
+- `byte_delta_runs()` — merged contiguous byte-difference runs with hex
+  payloads, plus the resized-buffer tail
+
+## 0.4.0 - 2026-10-28
+
+- `split_hunks()` — break a multi-hunk patch into independent single-hunk
+  patches that apply selectively
+- `reverse_patch()` — swap file headers, invert +/-, exchange counts, so
+  a patch can roll a tree back
+
 ## 0.3.0 - 2026-10-18
 
 - `diff_linear` — Hirschberg divide-and-conquer diff: optimal edit
