@@ -29,3 +29,42 @@ def hexdiff(old: bytes, new: bytes, width: int = 16) -> str:
         lb = b[i] if i < len(b) else ""
         out.append(f"{la:<60}  |  {lb}")
     return "\n".join(out)
+
+
+def byte_delta_runs(old: bytes, new: bytes) -> list:
+    """Contiguous runs of differing bytes between two buffers.
+
+    Returns [{"start", "length", "old_hex", "new_hex"}] where a run is
+    merged when differing offsets are adjacent. This is the binary-patch
+    triage view: which regions changed, and how much of each.
+
+    Insertions shift everything after them, so for resized buffers only
+    the common prefix is compared — callers patching fixed-offset
+    structures (headers, records) are the intended users.
+    """
+    n = min(len(old), len(new))
+    runs = []
+    start = None
+    for i in range(n):
+        if old[i] != new[i]:
+            if start is None:
+                start = i
+        elif start is not None:
+            runs.append({"start": start, "length": i - start,
+                         "old_hex": old[start:i].hex(),
+                         "new_hex": new[start:i].hex()})
+            start = None
+    if start is not None:
+        runs.append({"start": start, "length": n - start,
+                     "old_hex": old[start:n].hex(),
+                     "new_hex": new[start:n].hex()})
+    if len(old) != len(new):
+        longer = "new" if len(new) > len(old) else "old"
+        tail_start = n
+        tail_len = abs(len(new) - len(old))
+        tail = (new if longer == "new" else old)[tail_start:]
+        runs.append({"start": tail_start, "length": tail_len,
+                     "old_hex": old[tail_start:] if longer == "old" else "",
+                     "new_hex": new[tail_start:] if longer == "new" else "",
+                     "tail": longer})
+    return runs
