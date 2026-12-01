@@ -2,6 +2,12 @@
 
 All notable changes to diffkit.
 
+## 0.6.0 - 2026-11-28
+
+- `patch_stats()` — count added/removed/context lines and files/hunks
+  across a multi-file patch, the receipt to check before merging a
+  vendor diff
+
 ## 0.5.0 - 2026-11-28
 
 - `best_match()` — rank candidate strings by n-gram similarity (near
